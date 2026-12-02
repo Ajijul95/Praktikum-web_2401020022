@@ -13,7 +13,12 @@ class BukuController extends Controller
 {
     public function index(Request $request): View
     {
-        $cari = trim((string) $request->query('cari', ''));
+        $filter = $request->validate([
+            'cari' => ['nullable', 'string', 'max:100'],
+            'kategori_id' => ['nullable', 'integer', 'exists:kategoris,id'],
+        ]);
+        $cari = trim((string) ($filter['cari'] ?? ''));
+        $kategoriId = $filter['kategori_id'] ?? null;
 
         $bukus = Buku::with('kategori')
             ->when($cari !== '', function ($query) use ($cari): void {
@@ -22,10 +27,19 @@ class BukuController extends Controller
                         ->orWhere('judul', 'like', "%{$cari}%");
                 });
             })
+            ->when($kategoriId !== null, function ($query) use ($kategoriId): void {
+                $query->where('kategori_id', $kategoriId);
+            })
             ->orderBy('id')
             ->get();
+        $kategoris = Kategori::orderBy('nama')->get();
 
-        return view('buku.index', compact('bukus', 'cari'));
+        return view('buku.index', compact(
+            'bukus',
+            'cari',
+            'kategoriId',
+            'kategoris'
+        ));
     }
 
     public function create(): View

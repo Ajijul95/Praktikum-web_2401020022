@@ -81,10 +81,65 @@ it('lists books with their categories and supports searching by code or title', 
         ->assertSee('Belajar Laravel')
         ->assertSee('Pemrograman');
 
+    $this->get(route('buku.index', ['cari' => 'Laravel']))
+        ->assertOk()
+        ->assertSee('Belajar Laravel')
+        ->assertDontSee('Dasar PHP');
+
     $this->get(route('buku.index', ['cari' => 'BK002']))
         ->assertOk()
         ->assertSee('Belajar Laravel')
         ->assertDontSee('Dasar PHP');
+});
+
+it('filters books by category and combines the filter with a keyword', function () {
+    Buku::create([
+        'kode' => 'BK003',
+        'judul' => 'Dasar Database',
+        'kategori_id' => 1,
+    ]);
+
+    $response = $this->get(route('buku.index', ['kategori_id' => 1]))
+        ->assertOk()
+        ->assertSee('BK003')
+        ->assertDontSee('BK001')
+        ->assertDontSee('BK002');
+
+    expect(preg_replace('/\s+/', ' ', $response->getContent()))
+        ->toContain('<option value="1" selected>');
+
+    $response = $this->get(route('buku.index', [
+        'cari' => 'Laravel',
+        'kategori_id' => 2,
+    ]))
+        ->assertOk()
+        ->assertSee('BK002')
+        ->assertDontSee('BK001')
+        ->assertDontSee('BK003')
+        ->assertSee('value="Laravel"', false);
+
+    expect(preg_replace('/\s+/', ' ', $response->getContent()))
+        ->toContain('<option value="2" selected>');
+});
+
+it('rejects invalid search parameters', function () {
+    $this->from(route('buku.index'))
+        ->get(route('buku.index', ['cari' => str_repeat('a', 101)]))
+        ->assertRedirect(route('buku.index'))
+        ->assertSessionHasErrors(['cari']);
+
+    $this->from(route('buku.index'))
+        ->get(route('buku.index', ['kategori_id' => 999]))
+        ->assertRedirect(route('buku.index'))
+        ->assertSessionHasErrors(['kategori_id']);
+});
+
+it('shows validation feedback after rejecting a filter input', function () {
+    $this->followingRedirects()
+        ->from(route('buku.index'))
+        ->get(route('buku.index', ['cari' => str_repeat('a', 101)]))
+        ->assertOk()
+        ->assertSee('role="alert"', false);
 });
 
 it('shows create form with categories', function () {
