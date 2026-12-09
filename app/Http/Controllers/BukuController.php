@@ -7,30 +7,35 @@ use App\Models\Kategori;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class BukuController extends Controller
 {
     public function index(Request $request): View
     {
-        $filter = $request->validate([
-            'cari' => ['nullable', 'string', 'max:100'],
-            'kategori_id' => ['nullable', 'integer', 'exists:kategoris,id'],
-        ]);
+        try {
+            $filter = $request->validate([
+                'cari' => ['nullable', 'string', 'max:100'],
+                'kategori_id' => ['bail', 'nullable', 'integer', 'exists:kategoris,id'],
+            ], [
+                'cari.string' => 'Kata pencarian harus berupa teks.',
+                'cari.max' => 'Kata pencarian maksimal 100 karakter.',
+                'kategori_id.integer' => 'Pilihan kategori tidak valid.',
+                'kategori_id.exists' => 'Kategori yang dipilih tidak tersedia.',
+            ]);
+        } catch (ValidationException $error) {
+            throw $error->redirectTo(route('buku.index'));
+        }
         $cari = trim((string) ($filter['cari'] ?? ''));
         $kategoriId = $filter['kategori_id'] ?? null;
 
         $bukus = Buku::with('kategori')
-            ->when($cari !== '', function ($query) use ($cari): void {
-                $query->where(function ($query) use ($cari): void {
-                    $query->where('kode', 'like', "%{$cari}%")
-                        ->orWhere('judul', 'like', "%{$cari}%");
-                });
-            })
+            ->when($cari !== '', fn ($query) => $query->where('judul', 'like', '%'.$cari.'%'))
             ->when($kategoriId !== null, function ($query) use ($kategoriId): void {
                 $query->where('kategori_id', $kategoriId);
             })
-            ->orderBy('id')
+            ->orderBy('kode')
             ->get();
         $kategoris = Kategori::orderBy('nama')->get();
 
