@@ -12,13 +12,6 @@
         @csrf
         <button type="submit">Keluar</button>
     </form>
-    @can('kelola-buku')
-        <p><a href="{{ route('buku.create') }}">Tambah Buku</a></p>
-    @endcan
-
-    @if (session('status'))
-        <p>{{ session('status') }}</p>
-    @endif
 
     @if ($errors->any())
         <div role="alert">
@@ -31,21 +24,33 @@
     @endif
 
     <form method="GET" action="{{ route('buku.index') }}">
-        <label for="cari">Cari kode atau judul</label>
-        <input id="cari" name="cari" maxlength="100" value="{{ old('cari', $cari) }}">
-        <label for="kategori_id">Kategori</label>
-        <select id="kategori_id" name="kategori_id">
-            <option value="">Semua kategori</option>
-            @foreach ($kategoris as $kategori)
-                <option value="{{ $kategori->id }}"
-                    @selected((string) old('kategori_id', $kategoriId) === (string) $kategori->id)>
-                    {{ $kategori->nama }}
-                </option>
-            @endforeach
-        </select>
-        <button type="submit">Cari</button>
+        <p>
+            <label for="cari">Cari judul</label>
+            <input id="cari" name="cari" maxlength="100" value="{{ $cari }}">
+        </p>
+        <p>
+            <label for="kategori_id">Kategori</label>
+            <select id="kategori_id" name="kategori_id">
+                <option value="">Semua kategori</option>
+                @foreach ($kategoris as $kategori)
+                    <option value="{{ $kategori->id }}"
+                        @selected((string) $kategoriId === (string) $kategori->id)>
+                        {{ $kategori->nama }}
+                    </option>
+                @endforeach
+            </select>
+        </p>
+        <button type="submit">Terapkan</button>
         <a href="{{ route('buku.index') }}">Reset</a>
     </form>
+
+    @can('kelola-buku')
+        <p><a href="{{ route('buku.create') }}">Tambah Buku</a></p>
+    @endcan
+
+    @if (session('status'))
+        <p>{{ session('status') }}</p>
+    @endif
 
     <table border="1">
         <thead>
@@ -78,7 +83,7 @@
             @empty
                 <tr>
                     <td colspan="{{ auth()->user()->can('kelola-buku') ? 4 : 3 }}">
-                        Data buku tidak ditemukan.
+                        Buku tidak ditemukan.
                     </td>
                 </tr>
             @endforelse

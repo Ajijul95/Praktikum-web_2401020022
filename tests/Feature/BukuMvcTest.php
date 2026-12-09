@@ -73,7 +73,7 @@ beforeEach(function (): void {
     ]));
 });
 
-it('lists books with their categories and supports searching by code or title', function () {
+it('lists books with their categories and searches only the title', function () {
     $this->get(route('buku.index'))
         ->assertOk()
         ->assertSee('BK001')
@@ -88,8 +88,24 @@ it('lists books with their categories and supports searching by code or title', 
 
     $this->get(route('buku.index', ['cari' => 'BK002']))
         ->assertOk()
-        ->assertSee('Belajar Laravel')
+        ->assertSee('Buku tidak ditemukan.')
+        ->assertDontSee('Belajar Laravel')
         ->assertDontSee('Dasar PHP');
+});
+
+it('lists all books by code when both filters are empty', function () {
+    Buku::create(['kode' => 'AA001', 'judul' => 'Arsip', 'kategori_id' => 1]);
+
+    $this->get(route('buku.index', ['cari' => '', 'kategori_id' => '']))
+        ->assertOk()
+        ->assertSeeInOrder(['AA001', 'BK001', 'BK002']);
+});
+
+it('displays an unmatched search term as plain text', function () {
+    $this->get(route('buku.index', ['cari' => '<b>']))
+        ->assertOk()
+        ->assertSee('value="&lt;b&gt;"', false)
+        ->assertSee('Buku tidak ditemukan.');
 });
 
 it('filters books by category and combines the filter with a keyword', function () {
